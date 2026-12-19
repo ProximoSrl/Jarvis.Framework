@@ -102,13 +102,13 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Rebuild
                 foreach (var projection in _projections)
                 {
                     var cname = projection.Info.CommonName;
-                    long elapsedticks;
+                    TimeSpan elapsed;
                     try
                     {
                         var start = Stopwatch.GetTimestamp();
                         await projection.HandleAsync(unwindedEvent.GetEvent(), true).ConfigureAwait(false);
-                        elapsedticks = Stopwatch.GetElapsedTime(start).Ticks;
-                        JarvisFrameworkKernelMetricsHelper.IncrementProjectionCounterRebuild(cname, SlotName, eventName, elapsedticks);
+                        elapsed = Stopwatch.GetElapsedTime(start);
+                        JarvisFrameworkKernelMetricsHelper.RecordRebuildProjectionDuration(cname, SlotName, eventName, elapsed);
                     }
                     catch (Exception ex)
                     {
@@ -125,7 +125,7 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Rebuild
                         throw;
                     }
 
-                    _metrics.Inc(cname, eventName, elapsedticks);
+                    _metrics.Inc(cname, eventName, elapsed.Ticks);
 
                     if (_logger.IsDebugEnabled)
                     {
@@ -182,13 +182,13 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Rebuild
                 foreach (var projection in _projections)
                 {
                     var cname = projection.Info.CommonName;
-                    long elapsedticks;
+                    TimeSpan elapsed;
                     try
                     {
                         var start = Stopwatch.GetTimestamp();
                         await projection.HandleAsync(domainEvent, true).ConfigureAwait(false);
-                        elapsedticks = Stopwatch.GetElapsedTime(start).Ticks;
-                        JarvisFrameworkKernelMetricsHelper.IncrementProjectionCounterRebuild(cname, SlotName, eventName, elapsedticks);
+                        elapsed = Stopwatch.GetElapsedTime(start);
+                        JarvisFrameworkKernelMetricsHelper.RecordRebuildProjectionDuration(cname, SlotName, eventName, elapsed);
                     }
                     catch (Exception ex)
                     {
@@ -205,7 +205,7 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Rebuild
                         throw;
                     }
 
-                    _metrics.Inc(cname, eventName, elapsedticks);
+                    _metrics.Inc(cname, eventName, elapsed.Ticks);
 
                     if (_logger.IsDebugEnabled)
                     {

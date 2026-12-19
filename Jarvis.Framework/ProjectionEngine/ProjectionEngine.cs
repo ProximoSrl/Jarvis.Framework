@@ -425,8 +425,8 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine
                                 .ConfigureAwait(false);
 
                             someProjectionProcessedTheEvent |= eventProcessed;
-                            JarvisFrameworkKernelMetricsHelper.RecordProjectionDuration(
-                                cname, slotName, eventName, start, Stopwatch.GetTimestamp());
+                            var elapsed = Stopwatch.GetElapsedTime(start);
+                            JarvisFrameworkKernelMetricsHelper.RecordProjectionDuration(cname, slotName, eventName, elapsed);
 
                             if (_logger.IsDebugEnabled)
                             {
