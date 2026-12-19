@@ -63,8 +63,8 @@ namespace Jarvis.Framework.Shared.ReadModel.Atomic
         /// <summary>
         /// If you have a readmodel in memory but you are not sure if it is the result of most
         /// up-to-date projection (maybe projection service is slow or stopped) you can call
-        /// this method to query NStore and reapply newer events if present. At the end of the call
-        /// <paramref name="readModel"/> is up-to-date with the latest commit in aggregate stream
+        /// this method to query NStore and reapply newer events if present.
+        /// Faulted snapshots retain their state and version until rebuilt.
         /// </summary>
         /// <param name="readModel">Readmodel to catchup, if there are newer events not still projected
         /// at the end of this method this reamodel will be modified applying missing events.</param>
@@ -83,8 +83,7 @@ namespace Jarvis.Framework.Shared.ReadModel.Atomic
         /// partitions each starting from a different position.
         /// </para>
         /// <para>
-        /// At the end of the call, all readmodels in the collection are up-to-date with the latest
-        /// commits in their respective aggregate streams. The readmodels are modified in-place.
+        /// Healthy readmodels are updated in place. Faulted snapshots retain their state and version.
         /// </para>
         /// </summary>
         /// <typeparam name="TModel">Type of atomic readmodel to catchup</typeparam>
