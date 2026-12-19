@@ -56,7 +56,8 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic
 
         /// <summary>
         /// This is similar to <see cref="FindOneByIdAsync(string)"/> but it will re-query event stream
-        /// to project extra events. This ensure that you got the must up-to-date readmodel.
+        /// to project extra events. If recovery fails or retries are exhausted, the original
+        /// faulted snapshot is returned without advancing its version. Check Faulted before using it.
         /// </summary>
         /// <param name="id">The id of the readmodel to find</param>
         /// <param name="cancellationToken">Cancellation token</param>

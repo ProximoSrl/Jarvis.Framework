@@ -58,6 +58,9 @@ public class LiveAtomicReadModelProcessor : ILiveAtomicReadModelProcessor, ILive
 		/// <inheritdoc/>
 		public Task CatchupAsync<TModel>(TModel readModel, CancellationToken cancellationToken = default) where TModel : IAtomicReadModel
 		{
+			if (readModel.Faulted)
+				return cancellationToken.IsCancellationRequested ? Task.FromCanceled(cancellationToken) : Task.CompletedTask;
+
 			var subscription = new AtomicReadModelSubscription<TModel>(_commitEnhancer, readModel, cs => false);
 			return _persistence.ReadForwardAsync(readModel.Id, readModel.AggregateVersion + 1, subscription, Int64.MaxValue, Int32.MaxValue, cancellationToken);
 		}
@@ -80,11 +83,18 @@ public class LiveAtomicReadModelProcessor : ILiveAtomicReadModelProcessor, ILive
 
 			// Build partition read requests - each readmodel starts from its current version + 1
 			var partitionRequests = readModels
+				.Where(rm => !rm.Faulted)
 				.Select(rm => new PartitionReadRequest(
 					rm.Id,
 					rm.AggregateVersion + 1,
 					Int64.MaxValue))
 				.ToList();
+
+			if (partitionRequests.Count == 0)
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+				return;
+			}
 
 			// Create subscription to process incoming chunks
 			var subscription = new AtomicReadmodelBatchCatchupSubscription<TModel>(
