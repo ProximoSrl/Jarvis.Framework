@@ -52,7 +52,19 @@ namespace Jarvis.Framework.Tests.ProjectionEngineTests.Rebuild
             Assert.That(sut.Finished, Is.True);
         }
 
-        private async Task<SampleAggregateCreated> DispatchEventAsync(Int64 checkpointToken)
+        [Test]
+        public async Task DispatchStartEventAsync_advances_the_rebuild_checkpoint()
+        {
+            InitSut();
+            Assert.That(sut.CheckpointToDispatch, Is.EqualTo(4));
+
+            await sut.DispatchStartEventAsync(CreateEvent(1)).ConfigureAwait(false);
+
+            Assert.That(sut.CheckpointToDispatch, Is.EqualTo(3));
+            Assert.That(sut.Finished, Is.False);
+        }
+
+        private static SampleAggregateCreated CreateEvent(Int64 checkpointToken)
         {
             var evt = new SampleAggregateCreated()
             {
@@ -62,6 +74,12 @@ namespace Jarvis.Framework.Tests.ProjectionEngineTests.Rebuild
             evt.AssignIdForTest(new SampleAggregateId(1));
             evt.SetPropertyValue(d => d.CheckpointToken, checkpointToken);
 
+            return evt;
+        }
+
+        private async Task DispatchEventAsync(Int64 checkpointToken)
+        {
+            var evt = CreateEvent(checkpointToken);
             UnwindedDomainEvent uevt = new UnwindedDomainEvent();
             uevt.PartitionId = evt.AggregateId;
             uevt.CheckpointToken = checkpointToken;
@@ -69,7 +87,6 @@ namespace Jarvis.Framework.Tests.ProjectionEngineTests.Rebuild
             uevt.EventType = evt.GetType().Name;
 
             await sut.DispatchEventAsync(uevt).ConfigureAwait(false);
-            return evt;
         }
     }
 }
