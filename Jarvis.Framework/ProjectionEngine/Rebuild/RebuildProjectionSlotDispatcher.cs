@@ -7,7 +7,7 @@ using Jarvis.Framework.Shared.Events;
 using Jarvis.Framework.Shared.HealthCheck;
 using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,9 +18,6 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Rebuild
     /// </summary>
     internal class RebuildProjectionSlotDispatcher
     {
-        [DllImport("KERNEL32")]
-        private static extern bool QueryPerformanceCounter(out long lpPerformanceCount);
-
         public String SlotName { get; private set; }
         private readonly ILogger _logger;
         private readonly ProjectionEngineConfig _config;
@@ -108,10 +105,9 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Rebuild
                     long elapsedticks;
                     try
                     {
-                        QueryPerformanceCounter(out long ticks1);
+                        var start = Stopwatch.GetTimestamp();
                         await projection.HandleAsync(unwindedEvent.GetEvent(), true).ConfigureAwait(false);
-                        QueryPerformanceCounter(out long ticks2);
-                        elapsedticks = ticks2 - ticks1;
+                        elapsedticks = Stopwatch.GetElapsedTime(start).Ticks;
                         JarvisFrameworkKernelMetricsHelper.IncrementProjectionCounterRebuild(cname, SlotName, eventName, elapsedticks);
                     }
                     catch (Exception ex)
@@ -189,10 +185,9 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Rebuild
                     long elapsedticks;
                     try
                     {
-                        QueryPerformanceCounter(out long ticks1);
+                        var start = Stopwatch.GetTimestamp();
                         await projection.HandleAsync(domainEvent, true).ConfigureAwait(false);
-                        QueryPerformanceCounter(out long ticks2);
-                        elapsedticks = ticks2 - ticks1;
+                        elapsedticks = Stopwatch.GetElapsedTime(start).Ticks;
                         JarvisFrameworkKernelMetricsHelper.IncrementProjectionCounterRebuild(cname, SlotName, eventName, elapsedticks);
                     }
                     catch (Exception ex)

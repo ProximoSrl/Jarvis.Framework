@@ -16,9 +16,9 @@ using NStore.Domain;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -38,9 +38,6 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic
     /// </summary>
     public class AtomicProjectionEngine
     {
-        [DllImport("KERNEL32")]
-        private static extern bool QueryPerformanceCounter(out long lpPerformanceCount);
-
         private readonly AtomicProjectionCheckpointManager _atomicProjectionCheckpointManager;
         private readonly IPersistence _persistence;
         private readonly IAtomicReadmodelProjectorHelperFactory _atomicReadmodelProjectorHelperFactory;
@@ -462,7 +459,7 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic
                             //Remember to dispatch this only to objects that are associated to this poller. Remember that we build a single
                             //TPL chain, so both the poller (default and catchup) will push data inside the very same tpl pipeline, but inside
                             //this dispatcher chain, we simply dispatch only to the blocks that have correct poller id.
-                            QueryPerformanceCounter(out long ticks1);
+                            var start = Stopwatch.GetTimestamp();
                             foreach (var atomicDispatchChunkConsumer in blocks.Where(_ => _.PollerId == dispatchObj.PollerId))
                             {
                                 if (Logger.IsDebugEnabled)
@@ -494,8 +491,7 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic
                                 }
                             }
 
-                            QueryPerformanceCounter(out long ticks2);
-                            var elapsedTicks = ticks2 - ticks1;
+                            var elapsedTicks = Stopwatch.GetElapsedTime(start).Ticks;
                             JarvisFrameworkKernelMetricsHelper.IncrementProjectionCounterAtomicProjection(item.Key.Name, elapsedTicks);
                             JarvisFrameworkKernelMetricsHelper.MarkCommitDispatchedAtomicReadmodelCount(item.Key.Name, 1);
                         }
