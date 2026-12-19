@@ -5,7 +5,6 @@ using Jarvis.Framework.Kernel.ProjectionEngine.Client;
 using Jarvis.Framework.Shared.Support;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 
 namespace Jarvis.Framework.Kernel.Support
 {
@@ -159,33 +158,33 @@ namespace Jarvis.Framework.Kernel.Support
         private static readonly JarvisFrameworkMeter projectionRebuildDispatchMeter = JarvisFrameworkMetric.Meter("projection-rebuild-event-dispatched-TOTAL", Unit.Items, TimeUnit.Seconds);
 
         public static void RecordProjectionDuration(
-            string projectionName, string slotName, string eventName, long startTimestamp, long endTimestamp)
+            string projectionName, string slotName, string eventName, TimeSpan elapsed)
         {
-            var ticks = Stopwatch.GetElapsedTime(startTimestamp, endTimestamp).Ticks;
-            var milliseconds = ticks / TimeSpan.TicksPerMillisecond;
-            projectionCounter.Increment(projectionName, ticks);
-            projectionSlotCounter.Increment(slotName, ticks);
-            projectionEventCounter.Increment(eventName, ticks);
+            projectionCounter.Increment(projectionName, elapsed.Ticks);
+            projectionSlotCounter.Increment(slotName, elapsed.Ticks);
+            projectionEventCounter.Increment(eventName, elapsed.Ticks);
+
+            var milliseconds = elapsed.Ticks / TimeSpan.TicksPerMillisecond;
             if (milliseconds > 50)
             {
                 projectionSlowEventCounter.Increment($"{projectionName}/{eventName}", milliseconds);
             }
         }
 
-        public static void IncrementProjectionCounterRebuild(String projectionName, String slotName, String eventName, Int64 milliseconds)
+        public static void RecordRebuildProjectionDuration(string projectionName, string slotName, string eventName, TimeSpan elapsed)
         {
-            projectionCounterRebuild.Increment(projectionName, milliseconds);
-            projectionSlotCounterRebuild.Increment(slotName, milliseconds);
-            projectionEventCounterRebuild.Increment(eventName, milliseconds);
+            projectionCounterRebuild.Increment(projectionName, elapsed.Ticks);
+            projectionSlotCounterRebuild.Increment(slotName, elapsed.Ticks);
+            projectionEventCounterRebuild.Increment(eventName, elapsed.Ticks);
         }
 
         /* ----------------------- Atomic projection related metrics ----------------------------- */
 
-        private static readonly JarvisFrameworkCounter atomicProjectionCounterRebuild = JarvisFrameworkMetric.Counter("atomic-projection-time", Unit.Custom("ticks"));
+        private static readonly JarvisFrameworkCounter atomicProjectionCounter = JarvisFrameworkMetric.Counter("atomic-projection-time", Unit.Custom("ticks"));
 
-        public static void IncrementProjectionCounterAtomicProjection(String aggregateId, Int64 milliseconds)
+        public static void RecordAtomicProjectionDuration(string aggregateName, TimeSpan elapsed)
         {
-            atomicProjectionCounterRebuild.Increment(aggregateId, milliseconds);
+            atomicProjectionCounter.Increment(aggregateName, elapsed.Ticks);
         }
     }
 }

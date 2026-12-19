@@ -491,8 +491,8 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic
                                 }
                             }
 
-                            var elapsedTicks = Stopwatch.GetElapsedTime(start).Ticks;
-                            JarvisFrameworkKernelMetricsHelper.IncrementProjectionCounterAtomicProjection(item.Key.Name, elapsedTicks);
+                            var elapsed = Stopwatch.GetElapsedTime(start);
+                            JarvisFrameworkKernelMetricsHelper.RecordAtomicProjectionDuration(item.Key.Name, elapsed);
                             JarvisFrameworkKernelMetricsHelper.MarkCommitDispatchedAtomicReadmodelCount(item.Key.Name, 1);
                         }
                     }
