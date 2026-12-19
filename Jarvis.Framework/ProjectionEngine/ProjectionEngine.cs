@@ -416,21 +416,17 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine
                         _loggerThreadContextManager.SetContextProperty("prj", cname);
 
                         var checkpointStatus = _checkpointTracker.GetCheckpointStatus(cname, chunk.Position);
-                        long ticks = 0;
 
                         try
                         {
-                            //pay attention, stopwatch consumes time.
-                            var sw = new Stopwatch();
-                            sw.Start();
+                            var start = Stopwatch.GetTimestamp();
                             var eventProcessed = await projection
                                 .HandleAsync(eventMessage, checkpointStatus.IsRebuilding)
                                 .ConfigureAwait(false);
 
                             someProjectionProcessedTheEvent |= eventProcessed;
-                            sw.Stop();
-                            ticks = sw.ElapsedTicks;
-                            JarvisFrameworkKernelMetricsHelper.IncrementProjectionCounter(cname, slotName, eventName, ticks, sw.ElapsedMilliseconds);
+                            JarvisFrameworkKernelMetricsHelper.RecordProjectionDuration(
+                                cname, slotName, eventName, start, Stopwatch.GetTimestamp());
 
                             if (_logger.IsDebugEnabled)
                             {

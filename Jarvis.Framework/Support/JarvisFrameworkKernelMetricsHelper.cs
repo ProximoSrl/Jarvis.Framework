@@ -5,6 +5,7 @@ using Jarvis.Framework.Kernel.ProjectionEngine.Client;
 using Jarvis.Framework.Shared.Support;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace Jarvis.Framework.Kernel.Support
 {
@@ -157,8 +158,11 @@ namespace Jarvis.Framework.Kernel.Support
         /// </summary>
         private static readonly JarvisFrameworkMeter projectionRebuildDispatchMeter = JarvisFrameworkMetric.Meter("projection-rebuild-event-dispatched-TOTAL", Unit.Items, TimeUnit.Seconds);
 
-        public static void IncrementProjectionCounter(String projectionName, String slotName, String eventName, Int64 ticks, Int64 milliseconds)
+        public static void RecordProjectionDuration(
+            string projectionName, string slotName, string eventName, long startTimestamp, long endTimestamp)
         {
+            var ticks = Stopwatch.GetElapsedTime(startTimestamp, endTimestamp).Ticks;
+            var milliseconds = ticks / TimeSpan.TicksPerMillisecond;
             projectionCounter.Increment(projectionName, ticks);
             projectionSlotCounter.Increment(slotName, ticks);
             projectionEventCounter.Increment(eventName, ticks);
