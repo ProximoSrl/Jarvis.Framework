@@ -208,6 +208,13 @@ namespace Jarvis.Framework.Shared.ReadModel.Atomic
         /// we have framework excepion.</exception>
         public virtual Boolean ProcessChangeset(Changeset changeset)
         {
+            //A faulted readmodel has its state frozen at the version where it faulted: we must not
+            //advance version, position or any other metadata because no event will be applied.
+            if (Faulted)
+            {
+                return false;
+            }
+
             Boolean processed = false;
 
             //We should process events only if the changes really HAS events and if this is not a changes of the past.

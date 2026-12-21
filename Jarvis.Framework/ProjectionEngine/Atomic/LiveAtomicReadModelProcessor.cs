@@ -226,6 +226,13 @@ public class LiveAtomicReadModelProcessor : ILiveAtomicReadModelProcessor, ILive
             throw new ArgumentException(nameof(changesetConditionEvaluator), "At least one condition evaluator must be specified.");
         }
 
+        if (readModel?.Faulted == true)
+        {
+            //faulted readmodel cannot be projected further, return it unchanged.
+            cancellationToken.ThrowIfCancellationRequested();
+            return readModel.AggregateVersion == 0 ? default : readModel;
+        }
+
         var startReading = readModel?.AggregateVersion + 1 ?? 0;
         readModel ??= _atomicReadModelFactory.Create<TModel>(id);
 
