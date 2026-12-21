@@ -69,6 +69,13 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic.Support
                 readmodelCreated = true;
             }
 
+            if (rm.Faulted)
+            {
+                //already faulted readmodel (rebuild failed or retries exhausted): nothing will be
+                //projected, so we must not touch version/position stored in the database.
+                return null;
+            }
+
             bool readmodelModified = InnerDispatchChangesetOnReadmodel(position, changeset, rm);
 
             if (readmodelModified)
@@ -162,7 +169,8 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic.Support
                 {
                     ReadModel = item,
                     Processed = false,
-                    CreatedForFirstTime = false
+                    CreatedForFirstTime = false,
+                    AlreadyFaulted = item.Faulted,
                 };
             }
 
@@ -192,6 +200,12 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic.Support
                         createdForFirstTime = false;
                     }
 
+                    if (readmodelInfo.AlreadyFaulted)
+                    {
+                        //already faulted readmodel, nothing to project and nothing to persist.
+                        return;
+                    }
+
                     bool processed = InnerDispatchChangesetOnReadmodel(item.Position, item.Changeset, readmodel);
                     readmodelInfo.Processed = processed;
 
@@ -204,8 +218,14 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic.Support
                 }).ConfigureAwait(false);
 
             //now we will persist all readmodels
-            var allReadmodels = rmDictionary.Values.Select(v => v.ReadModel).ToList();
-            await _atomicCollectionWrapper.UpsertBatchAsync(allReadmodels, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var allReadmodels = rmDictionary.Values
+                .Where(v => !v.AlreadyFaulted)
+                .Select(v => v.ReadModel)
+                .ToList();
+            if (allReadmodels.Count > 0)
+            {
+                await _atomicCollectionWrapper.UpsertBatchAsync(allReadmodels, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
            
             return results;
         }
@@ -215,6 +235,10 @@ namespace Jarvis.Framework.Kernel.ProjectionEngine.Atomic.Support
             public TModel ReadModel { get; set; }
             public bool Processed { get; set; }
             public bool CreatedForFirstTime { get; set; }
+            /// <summary>
+            /// True if the readmodel was already faulted when loaded from storage.
+            /// </summary>
+            public bool AlreadyFaulted { get; set; }
         }
 
         public async Task FullProjectAsync(IIdentity identity, CancellationToken cancellationToken = default)

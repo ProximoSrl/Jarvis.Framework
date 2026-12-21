@@ -34,6 +34,33 @@ namespace Jarvis.Framework.Tests.ProjectionsTests.Atomic
 		}
 
         [Test]
+        public async Task Verify_process_changeset_on_faulted_readmodel_does_not_advance_metadata()
+        {
+            var cs = await GenerateCreatedEvent().ConfigureAwait(false);
+            var touch = await GenerateTouchedEvent().ConfigureAwait(false);
+
+            var rm = new SimpleTestAtomicReadModel(new SampleAggregateId(_aggregateIdSeed));
+            rm.ProcessChangeset(cs);
+            rm.MarkAsFaulted(rm.ProjectedPosition);
+
+            var version = rm.AggregateVersion;
+            var position = rm.ProjectedPosition;
+            var lastModify = rm.LastModify;
+            var lastModificationUser = rm.LastModificationUser;
+            var lastProcessed = new List<long>(rm.LastProcessedVersions);
+
+            var result = rm.ProcessChangeset(touch);
+
+            Assert.That(result, Is.False);
+            Assert.That(rm.AggregateVersion, Is.EqualTo(version));
+            Assert.That(rm.ProjectedPosition, Is.EqualTo(position));
+            Assert.That(rm.LastModify, Is.EqualTo(lastModify));
+            Assert.That(rm.LastModificationUser, Is.EqualTo(lastModificationUser));
+            Assert.That(rm.LastProcessedVersions, Is.EqualTo(lastProcessed));
+            Assert.That(rm.TouchCount, Is.EqualTo(0));
+        }
+
+        [Test]
         public async Task Verify_track_of_version_processed_when_event_is_not_handled()
         {
             var cs = await GenerateCreatedEvent().ConfigureAwait(false);
